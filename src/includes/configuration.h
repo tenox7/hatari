@@ -264,7 +264,8 @@ typedef struct
 typedef enum
 {
   SCSI_DEVTYPE_DISK,
-  SCSI_DEVTYPE_NETWORK      /* DaynaPORT SCSI/Link on host network sNetworkIf */
+  SCSI_DEVTYPE_NETWORK,     /* DaynaPORT SCSI/Link on host network sNetworkIf */
+  SCSI_DEVTYPE_TAPE         /* tape drive, its tape in host file(s) sDeviceFile */
 } SCSI_DEVTYPE;
 
 typedef struct

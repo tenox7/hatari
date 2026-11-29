@@ -139,6 +139,14 @@ static void DlgHardDisk_PrepScsi(int id)
 		snprintf(net, sizeof(net), "DaynaPORT: %s", ConfigureParams.Scsi[id].sNetworkIf);
 		FileName_Shrink(dlgname_scsi, net, diskdlg[DISKDLG_SCSINAME].w);
 	}
+	else if (ConfigureParams.Scsi[id].bUseDevice
+	         && ConfigureParams.Scsi[id].nDeviceType == SCSI_DEVTYPE_TAPE)
+	{
+		char tape[sizeof(ConfigureParams.Scsi[id].sDeviceFile) + 16];
+
+		snprintf(tape, sizeof(tape), "Tape: %s", ConfigureParams.Scsi[id].sDeviceFile);
+		FileName_Shrink(dlgname_scsi, tape, diskdlg[DISKDLG_SCSINAME].w);
+	}
 	else if (ConfigureParams.Scsi[id].bUseDevice)
 	{
 		FileName_Shrink(dlgname_scsi, ConfigureParams.Scsi[id].sDeviceFile,

@@ -187,6 +187,7 @@ typedef enum {
 	OPT_SCSIHDIMAGE,
 	OPT_SCSIVERSION,
 	OPT_SCSINET,
+	OPT_SCSITAPE,
 	OPT_ACSIVERSION,
 	OPT_IDEMASTERHDIMAGE,
 	OPT_IDESLAVEHDIMAGE,
@@ -494,6 +495,8 @@ static const opt_t HatariOptions[] = {
 	  "<id>=<version>", "Which SCSI version (1-2) to emulate for given SCSI drive ID" },
 	{ OPT_SCSINET,       NULL, "--scsi-net",
 	  "<id>=<net>[,rom][,wedge=<n>]", "Emulate a DaynaPORT SCSI/Link ethernet adapter (0-7). <net>: slirp[,hostfwd=tcp:<hostport>-:<guestport>] (user-mode NAT), pcap:<if> (bridged; pcap:list), or a Linux TAP interface name; rom = real-ROM command gating, wedge = dropped-packet state after <n> frames" },
+	{ OPT_SCSITAPE,      NULL, "--scsi-tape",
+	  "<id>=<path>[,rw|,ro]", "Emulate a SCSI tape drive (0-7). <path>: a folder (each file is one tape file, read-only unless ,rw) or one file (a one-file tape, writable unless ,ro)" },
 	{ OPT_ACSIVERSION,   NULL, "--acsi-ver",
 	  "<id>=<version>", "Which SCSI version (1-2) to emulate for given ACSI drive ID" },
 	{ OPT_IDEMASTERHDIMAGE,   NULL, "--ide-master",
@@ -1978,6 +1981,19 @@ bool Opt_ParseParameters(int argc, const char * const argv[], int *exitval)
 			strncpy(ConfigureParams.Scsi[drive].sNetworkIf, str,
 			        sizeof(ConfigureParams.Scsi[drive].sNetworkIf) - 1);
 			ConfigureParams.Scsi[drive].nDeviceType = SCSI_DEVTYPE_NETWORK;
+			ConfigureParams.Scsi[drive].bUseDevice = true;
+			bLoadAutoSave = false;
+			break;
+
+		case OPT_SCSITAPE:
+			str = Opt_DriveValue(arg, &drive);
+			if (drive < 0 || drive >= MAX_SCSI_DEVS)
+				return Opt_ShowError(OPT_SCSITAPE, str, "Invalid SCSI <id>, must be 0-7");
+			if (!str || !*str)
+				return Opt_ShowError(OPT_SCSITAPE, arg, "tape folder or file missing");
+			strncpy(ConfigureParams.Scsi[drive].sDeviceFile, str,
+			        sizeof(ConfigureParams.Scsi[drive].sDeviceFile) - 1);
+			ConfigureParams.Scsi[drive].nDeviceType = SCSI_DEVTYPE_TAPE;
 			ConfigureParams.Scsi[drive].bUseDevice = true;
 			bLoadAutoSave = false;
 			break;

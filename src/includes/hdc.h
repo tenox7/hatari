@@ -62,6 +62,7 @@ typedef struct scsi_data {
 	unsigned long blockSize;    /* Size of a sector in bytes */
 	int scsi_version;
 	bool network;               /* DaynaPORT ethernet adapter, not a disk */
+	bool tape;                  /* sequential-access tape drive (scsitape.c) */
 	/* For NCR5380 emulation: */
 	int direction;
 	uint8_t msgout[4];

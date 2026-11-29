@@ -490,6 +490,11 @@ If just a filename is given, it is assigned to BUS ID 0
 Emulate specified SCSI version (1-2) for given BUS ID (0-7).
 If just a version is given, it is applied to BUS ID 0
 .TP
+.B \-\-scsi\-tape <id>=<path>[,rw|,ro]
+Emulate a SCSI tape drive at BUS ID (0-7). <path> is a folder (each file in
+it, sorted by name, is one tape file; read-only unless ,rw) or one file (a
+one-file tape, such as a tar archive; writable unless ,ro)
+.TP
 .B \-\-ide\-master <file>
 Emulate an IDE 0 (master) hard disk with an image <file>
 .TP

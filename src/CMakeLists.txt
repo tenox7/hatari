@@ -28,7 +28,7 @@ set(SOURCES
 	floppies/stx.c
 	floppies/scp.c
 	gemdos.c
-	hdc.c daynaport.c hostnet.c
+	hdc.c daynaport.c scsitape.c hostnet.c
 	ne2000.c netusbee.c am7990.c riebl.c
 	ide.c
 	ikbd.c

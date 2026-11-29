@@ -28,6 +28,7 @@ const char NCR5380_fileid[] = "Hatari ncr5380.c";
 #include "mfp.h"
 #include "ncr5380.h"
 #include "daynaport.h"
+#include "scsitape.h"
 #include "stMemory.h"
 #include "newcpu.h"
 #include "tos.h"
@@ -482,6 +483,13 @@ static bool scsi_emulate_analyze (struct scsi_data *sd)
 		}
 		return true;
 	}
+	if (sd->tape)
+	{
+		ScsiBus.data_len = ScsiTape_DataOutLen(sd - ScsiBus.devs, sd->cmd, &sd->direction);
+		if (sd->direction > 0 && ScsiBus.data_len == 0)
+			sd->direction = 0;
+		return true;
+	}
 	switch (sd->cmd[0])
 	{
 	case 0x04: // FORMAT UNIT
@@ -604,14 +612,16 @@ static void raw_scsi_write_data(struct raw_scsi *rs, uae_u8 data)
 				/* a network target that refuses the command (CHECK
 				 * CONDITION) goes straight to status, as the real
 				 * adapter does, instead of asking for the data */
-				if (sd->network && ScsiBus.status)
+				if ((sd->network || sd->tape) && ScsiBus.status)
 					rs->bus_phase = SCSI_SIGNAL_PHASE_STATUS;
 				else
 					rs->bus_phase = SCSI_SIGNAL_PHASE_DATA_OUT;
 			} else if (sd->direction <= 0) {
 				scsi_emulate_cmd(sd);
 				scsi_start_transfer(sd);
-				if (!ScsiBus.status && ScsiBus.data_len > 0) {
+				/* a tape read that ran into a filemark sends the
+				 * blocks before it, then CHECK CONDITION */
+				if ((!ScsiBus.status || sd->tape) && ScsiBus.data_len > 0) {
 #if RAW_SCSI_DEBUG
 					write_log(_T("raw_scsi: data in %d bytes waiting\n"), ScsiBus.data_len);
 #endif
@@ -636,6 +646,10 @@ static void raw_scsi_write_data(struct raw_scsi *rs, uae_u8 data)
 			if (sd->network)
 			{
 				DaynaPort_DataOut(&ScsiBus);
+			}
+			else if (sd->tape)
+			{
+				ScsiTape_DataOut(&ScsiBus);
 			}
 			else if (ScsiBus.dmawrite_to_fh)
 			{
@@ -834,7 +848,8 @@ static void dma_check(struct soft_scsi *ncr)
 		}
 	}
 	else if (ncr_soft_scsi.dma_direction > 0 &&
-	         (ScsiBus.dmawrite_to_fh || (ncr->rscsi.target && ncr->rscsi.target->network)))
+	         (ScsiBus.dmawrite_to_fh || (ncr->rscsi.target
+	                                     && (ncr->rscsi.target->network || ncr->rscsi.target->tape))))
 	{
 		/* write - if allowed */
 		if (STMemory_CheckAreaType(nDmaAddr, nDataLen, ABFLAG_RAM | ABFLAG_ROM))
@@ -1136,6 +1151,14 @@ bool Ncr5380_Init(void)
 	{
 		if (!ConfigureParams.Scsi[i].bUseDevice)
 			continue;
+		if (ConfigureParams.Scsi[i].nDeviceType == SCSI_DEVTYPE_TAPE)
+		{
+			if (ScsiTape_Init(&ScsiBus.devs[i], i, ConfigureParams.Scsi[i].sDeviceFile))
+				bScsiEmuOn = true;
+			else
+				ConfigureParams.Scsi[i].bUseDevice = false;
+			continue;
+		}
 		if (ConfigureParams.Scsi[i].nDeviceType == SCSI_DEVTYPE_NETWORK)
 		{
 			if (DaynaPort_Init(&ScsiBus.devs[i], ConfigureParams.Scsi[i].sNetworkIf))
@@ -1164,6 +1187,7 @@ bool Ncr5380_Init(void)
 void Ncr5380_UnInit(void)
 {
 	DaynaPort_UnInit();
+	ScsiTape_UnInit();
 #if WITH_NCR5380
 	int i;
 

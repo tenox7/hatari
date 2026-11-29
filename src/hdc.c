@@ -19,6 +19,7 @@ const char HDC_fileid[] = "Hatari hdc.c";
 #include "fdc.h"
 #include "hdc.h"
 #include "daynaport.h"
+#include "scsitape.h"
 #include "cycles.h"
 #include "cycInt.h"
 #include "ioMem.h"
@@ -688,6 +689,12 @@ static void HDC_EmulateCommandPacket(SCSI_CTRLR *ctr)
 	if (dev->network)
 	{
 		DaynaPort_EmulateCommand(ctr);
+		return;
+	}
+	if (dev->tape)
+	{
+		ScsiTape_EmulateCommand(ctr);
+		Statusbar_EnableHDLed( LED_STATE_ON );
 		return;
 	}
 
