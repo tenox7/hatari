@@ -851,7 +851,7 @@ static void	ACIA_Write_CR ( ACIA_STRUCT *pACIA , uint8_t CR )
  * Read RDR. This will clear RDRF and PE.
  * - OVRN / DCD bits are cleared if SR was read before reading RDR.
  * - OVRN bit is set only when reading RDR, not when the actual overrun happened
- *   during ACIA_Clock_RX.
+ *   during ACIA_Clock_RX. RDRF is set again with it.
  * - IRQ bit should be updated depending on the new values of BIT_RDRF,
  *   BIT_DCD and BIT_OVRN.
  */
@@ -869,8 +869,14 @@ static uint8_t	ACIA_Read_RDR ( ACIA_STRUCT *pACIA )
 	}
 
 	if ( pACIA->RX_Overrun )
-	{  
-		pACIA->SR |= ACIA_SR_BIT_OVRN;
+	{
+		/* MC6850 doc : "The Overrun does not occur in the Status Register until the valid
+		 * character prior to Overrun has been read. The RDRF bit remains set until the
+		 * Overrun is reset." So OVRN never shows without RDRF : the next read of SR then
+		 * RDR clears both. Atari System V's IKBD interrupt handler loops while SR has
+		 * RDRF, FE, OVRN or PE set, and reads RDR only when RDRF is set : with OVRN alone
+		 * it looped forever (a hang at boot when the mouse moved) */
+		pACIA->SR |= ACIA_SR_BIT_OVRN | ACIA_SR_BIT_RDRF;
 		pACIA->RX_Overrun = 0;
 	}
 
