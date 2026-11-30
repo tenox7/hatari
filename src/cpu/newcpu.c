@@ -6667,6 +6667,9 @@ insretry:
 
 				mmu030_opcode = regs.opcode;
 				mmu030_idx_done = 0;
+#ifdef WINUAE_FOR_HATARI
+				mmu030_replay_refill = false;
+#endif
 
 				cnt = 50;
 				for (;;) {

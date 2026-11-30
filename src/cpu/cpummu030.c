@@ -69,6 +69,11 @@ static int atcindextable[32];
 static int tt_enabled;
 
 int mmu030_idx, mmu030_idx_done;
+#ifdef WINUAE_FOR_HATARI
+/* The instruction being replayed after a frame $B RTE starts with a prefetch
+ * pipeline refilled from its first word (see m68k_do_rte_mmu030c()). */
+bool mmu030_replay_refill;
+#endif
 
 uae_u32 mm030_stageb_address;
 bool mmu030_retry;
@@ -3714,6 +3719,13 @@ void m68k_do_rte_mmu030c (uaecptr a7)
 	 * read of address 0 return 0 - the instruction must be replayed with that
 	 * data, not re-executed from scratch: re-executing repeats the fault forever.
 	 * So keep the replay state and the faulted opcode across the refill.
+	 *
+	 * The refill leaves the pipeline at the instruction's first extension
+	 * word, while the replay takes the extension words it had already read
+	 * from mmu030_ad[]. mmu030_replay_refill makes those replayed reads move
+	 * the pipeline on as well: else the next opcode came from the wrong word
+	 * (cmpi.b #$20,(a0) on a NULL a0 in ASV's inetd went on with its
+	 * immediate $0020 as an opcode, ori.b #x,-(a0), and crashed).
 	 */
 	if (frame == 0xb) {
 		if (sw_fixed && mmu030_retry && mmu030_opcode != -1) {
@@ -3727,6 +3739,7 @@ void m68k_do_rte_mmu030c (uaecptr a7)
 				mmu030_ad[i] = ad_save[i];
 			mmu030_idx_done = idx_done_save;
 			mmu030_opcode = opcode_save;
+			mmu030_replay_refill = true;
 		} else {
 			mmu030_opcode = -1;
 			fill_prefetch_030_ntx();

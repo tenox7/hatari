@@ -17,6 +17,9 @@ extern uae_u16 mmusr_030;
 #define MAX_MMU030_ACCESS 9
 extern uae_u32 mm030_stageb_address;
 extern int mmu030_idx, mmu030_idx_done;
+#ifdef WINUAE_FOR_HATARI
+extern bool mmu030_replay_refill;
+#endif
 extern bool mmu030_retry;
 extern int mmu030_opcode, mmu030_opcode_stageb;
 extern int mmu030_fake_prefetch;
@@ -888,6 +891,12 @@ uae_u32 get_word_030_prefetch(int o);
 STATIC_INLINE uae_u32 get_iword_mmu030c_state (int o)
 {
  	uae_u32 v;
+#ifdef WINUAE_FOR_HATARI
+	/* A replayed extension word still moves the refilled pipeline on,
+	 * else the next opcode is taken from the wrong word. */
+	if (mmu030_replay_refill && mmu030_idx < mmu030_idx_done)
+		get_word_030_prefetch(o);
+#endif
 	ACCESS_CHECK_GET;
 	v = get_word_030_prefetch(o);
 	ACCESS_EXIT_GET
@@ -909,6 +918,10 @@ STATIC_INLINE uae_u32 get_iword_mmu030c_opcode_state(int o)
 STATIC_INLINE uae_u32 next_iword_mmu030c_state (void)
 {
  	uae_u32 v;
+#ifdef WINUAE_FOR_HATARI
+	if (mmu030_replay_refill && mmu030_idx < mmu030_idx_done)
+		get_word_030_prefetch(0);
+#endif
 	ACCESS_CHECK_GET_PC(2);
 	v = get_word_030_prefetch(0);
 	m68k_incpci(2);
