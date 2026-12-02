@@ -6627,6 +6627,9 @@ static void m68k_run_mmu030 (void)
 
 	mmu030_opcode_stageb = -1;
 	mmu030_fake_prefetch = -1;
+#ifdef WINUAE_FOR_HATARI
+	mmu030_opcode_fault_pending = false;
+#endif
 	check_halt();
 	while(!halt) {
 		check_debugger();
@@ -6640,6 +6643,15 @@ insretry:
 
 				mmu030_state[0] = mmu030_state[1] = mmu030_state[2] = 0;
 				mmu030_opcode = -1;
+#ifdef WINUAE_FOR_HATARI
+				if (mmu030_opcode_fault_pending) {
+					// The last instruction could not fetch this opcode (see
+					// get_word_030_prefetch_opcode()). Refill the pipeline:
+					// that takes the fault for this instruction, before it
+					// has done anything.
+					fill_prefetch_030_ntx();
+				}
+#endif
 				if (mmu030_fake_prefetch >= 0) {
 					// use fake prefetch opcode only if mapping changed
 					uaecptr new_addr = mmu030_translate(regs.instruction_pc, regs.s != 0, false, false);
@@ -6801,14 +6813,15 @@ insretry:
 				// Prefetch access fault. Usually raised while filling
 				// the pipe before the instruction starts, but also from
 				// inside an instruction (do_access_or_bus_error() when
-				// the next opcode's fetch lands in an unmapped page) after
-				// it has already adjusted an address register - the
-				// -(sp) of a MOVE that prefetches before its write. The
+				// an extension word lands in an unmapped page). The
 				// instruction is restarted from scratch after the RTE,
-				// so undo those adjustments; a completed instruction has
-				// cleared its fixups and this is a no-op for it. The
-				// flags are left alone: a completed RTE/RTR whose target
-				// prefetch faults must keep the CCR it just loaded.
+				// so undo any address register adjustment it recorded;
+				// a completed instruction has cleared its fixups and this
+				// is a no-op for it. A fault on the next opcode's fetch
+				// is no longer taken inside the instruction (see
+				// get_word_030_prefetch_opcode()). The flags are left
+				// alone: a completed RTE/RTR whose target prefetch
+				// faults must keep the CCR it just loaded.
 				cpu_restore_fixup();
 			} else if (mmu030_state[1] & MMU030_STATEFLAG1_LASTWRITE) {
 				mmufixup[0].reg = -1;
@@ -10649,22 +10662,7 @@ uae_u32 get_word_ce030_prefetch_opcode (int o)
 
 // [HATARI] Define next line to check for 68030 prefetch mismatch
 //#define WINUAE_FOR_HATARI_DEBUG_PREFETCH_030
-#ifdef WINUAE_FOR_HATARI_DEBUG_PREFETCH_030
-uae_u32 get_word_030_prefetch_real (int o);
-uae_u32 get_word_030_prefetch (int o)
-{
-	uae_u32 v;
-
-	v = get_word_030_prefetch_real(o);
-	if ( ( v & 0xffff ) != ( get_iword_mmu030(o) & 0xffff ) )
-		fprintf ( stderr , "prefetch mismatch m68k_getpc=%x o=%d prefetch=%04x != mem=%04x, i-cache error ?\n" , m68k_getpc() , o , v&0xffff , get_iword_mmu030(o)&0xffff );
-
-	return v;
-}
-uae_u32 get_word_030_prefetch_real (int o)
-#else
-uae_u32 get_word_030_prefetch (int o)
-#endif
+STATIC_INLINE uae_u32 get_word_030_prefetch_2 (int o, bool opcode)
 {
 	uae_u32 pc = m68k_getpc () + o;
 	uae_u32 v;
@@ -10677,6 +10675,14 @@ uae_u32 get_word_030_prefetch (int o)
 	regs.prefetch020_valid[0] = regs.prefetch020_valid[1];
 	regs.prefetch020_valid[1] = regs.prefetch020_valid[2];
 	regs.prefetch020_valid[2] = false;
+#ifdef WINUAE_FOR_HATARI
+	if (opcode && (!v_valid || (!regs.prefetch020_valid[1] && !regs.pipeline_stop))) {
+		// Next opcode fetch: the fault is taken later, see
+		// get_word_030_prefetch_opcode().
+		mmu030_opcode_fault_pending = true;
+		return v;
+	}
+#endif
 	if (!v_valid) {
 		// The word being consumed never arrived (its prefetch faulted and
 		// was deferred because a branch was in the pipeline). The
@@ -10720,6 +10726,45 @@ uae_u32 get_word_030_prefetch (int o)
 		do_cycles_ce020_internal(2);
 	return v;
 }
+
+#ifdef WINUAE_FOR_HATARI_DEBUG_PREFETCH_030
+uae_u32 get_word_030_prefetch_real (int o);
+uae_u32 get_word_030_prefetch (int o)
+{
+	uae_u32 v;
+
+	v = get_word_030_prefetch_real(o);
+	if ( ( v & 0xffff ) != ( get_iword_mmu030(o) & 0xffff ) )
+		fprintf ( stderr , "prefetch mismatch m68k_getpc=%x o=%d prefetch=%04x != mem=%04x, i-cache error ?\n" , m68k_getpc() , o , v&0xffff , get_iword_mmu030(o)&0xffff );
+
+	return v;
+}
+uae_u32 get_word_030_prefetch_real (int o)
+#else
+uae_u32 get_word_030_prefetch (int o)
+#endif
+{
+	return get_word_030_prefetch_2(o, false);
+}
+
+#ifdef WINUAE_FOR_HATARI
+/*
+ * The fetch of the next opcode, which an instruction of the 68030 MMU
+ * prefetch tables does before its last write. When that word, or the
+ * word after it, is in a page that is not mapped, the fault is not taken
+ * here: by now the instruction may have changed registers (LINK and UNLK
+ * A7, MOVEM (An)+, DIVU Dn), and the fault frame would make it run again
+ * from its start after the RTE. LINK at the end of a page lowered A7 twice,
+ * and the function it started returned to a stack address (Atari System
+ * V's gcc died with an illegal instruction).
+ * The instruction ends first, and the fault is taken at the next one, as
+ * the 68030 takes an instruction stream fault only when it needs the word.
+ */
+uae_u32 get_word_030_prefetch_opcode (int o)
+{
+	return get_word_030_prefetch_2(o, true);
+}
+#endif
 
 uae_u32 get_word_icache030(uaecptr addr)
 {
@@ -11445,6 +11490,9 @@ void fill_prefetch_030_ntx(void)
 	uaecptr pc2 = pc;
 	int idx = 0;
 
+#ifdef WINUAE_FOR_HATARI
+	mmu030_opcode_fault_pending = false;
+#endif
 	pc &= ~3;
 	mmu030_idx = mmu030_idx_done = 0;
 	reset_pipeline_state();
@@ -11481,6 +11529,9 @@ void fill_prefetch_030_ntx_continue (void)
 	uaecptr pc_orig = pc;
 	int idx = 0;
 
+#ifdef WINUAE_FOR_HATARI
+	mmu030_opcode_fault_pending = false;
+#endif
 	mmu030_idx = mmu030_idx_done = 0;
 	reset_pipeline_state();
 	regs.cacheholdingdata_valid = 1;

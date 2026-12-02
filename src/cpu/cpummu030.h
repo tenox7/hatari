@@ -19,6 +19,9 @@ extern uae_u32 mm030_stageb_address;
 extern int mmu030_idx, mmu030_idx_done;
 #ifdef WINUAE_FOR_HATARI
 extern bool mmu030_replay_refill;
+extern bool mmu030_opcode_fault_pending;
+/* Frame $A internal word "ps": the instruction's next opcode was not fetched */
+#define MMU030_PS_NO_OPCODE 0x01000000
 #endif
 extern bool mmu030_retry;
 extern int mmu030_opcode, mmu030_opcode_stageb;
@@ -909,10 +912,26 @@ STATIC_INLINE uae_u32 get_ilong_mmu030c_state (int o)
 	v |= get_iword_mmu030c_state(o + 2) & 0xffff;
 	return v;
 }
+#ifdef WINUAE_FOR_HATARI
+uae_u32 get_word_030_prefetch_opcode(int o);
+/* The next opcode, fetched before the instruction's last write. A fault on
+ * it is not taken here, see get_word_030_prefetch_opcode(). */
+STATIC_INLINE uae_u32 get_iword_mmu030c_opcode_state(int o)
+{
+	uae_u32 v;
+	if (mmu030_replay_refill && mmu030_idx < mmu030_idx_done)
+		get_word_030_prefetch_opcode(o);
+	ACCESS_CHECK_GET;
+	v = get_word_030_prefetch_opcode(o);
+	ACCESS_EXIT_GET
+	return v;
+}
+#else
 STATIC_INLINE uae_u32 get_iword_mmu030c_opcode_state(int o)
 {
 	return get_iword_mmu030c_state(o);
 }
+#endif
 
 
 STATIC_INLINE uae_u32 next_iword_mmu030c_state (void)

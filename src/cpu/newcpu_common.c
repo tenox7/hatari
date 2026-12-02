@@ -1594,6 +1594,10 @@ void Exception_build_stack_frame(uae_u32 oldpc, uae_u32 currpc, uae_u32 ssw, int
 			ps |= ((regs.pipeline_r8[1] & 7) << 11);
 			ps |= ((regs.pipeline_pos & 15) << 16);
 			ps |= ((regs.pipeline_stop & 15) << 20);
+#ifdef WINUAE_FOR_HATARI
+			if (mmu030_opcode_fault_pending)
+				ps |= MMU030_PS_NO_OPCODE;
+#endif
 			x_put_long(m68k_areg(regs, 7), ps); // 28 0x1c
 		}
 		m68k_areg(regs, 7) -= 4;

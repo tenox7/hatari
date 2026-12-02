@@ -73,6 +73,9 @@ int mmu030_idx, mmu030_idx_done;
 /* The instruction being replayed after a frame $B RTE starts with a prefetch
  * pipeline refilled from its first word (see m68k_do_rte_mmu030c()). */
 bool mmu030_replay_refill;
+/* The fetch of the next opcode faulted inside an instruction: the fault is
+ * taken at the next instruction (see get_word_030_prefetch_opcode()). */
+bool mmu030_opcode_fault_pending;
 #endif
 
 uae_u32 mm030_stageb_address;
@@ -3471,7 +3474,19 @@ void m68k_do_rte_mmu030c (uaecptr a7)
 		mmu030_state[2] = 0;
 		mmu030_idx = mmu030_idx_done = 0;
 
+#ifdef WINUAE_FOR_HATARI
+		/* The instruction's fetch of the next opcode had faulted too
+		 * (see get_word_030_prefetch_opcode()), so the frame holds no
+		 * opcode: refill from the PC once the write is done. If the
+		 * write faults again, its frame says so again. */
+		if (ps & MMU030_PS_NO_OPCODE) {
+			mmu030_opcode_stageb = -1;
+			mmu030_opcode_fault_pending = true;
+		}
+		doprefetch = (ps & MMU030_PS_NO_OPCODE) != 0;
+#else
 		doprefetch = false;
+#endif
 
 		m68k_areg(regs, 7) += 32;
 
