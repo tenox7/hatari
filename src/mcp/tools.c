@@ -1955,15 +1955,20 @@ typedef struct {
 	uint32_t bp[DBG_MAX_BP];
 	int n, count, super;
 	long steps;
-	bool stopped_before;
 } run_req;
 
 static void mc_dbg_setup(void *p)
 {
 	run_req *r = p;
 	dbg_state *d = &mcp_dbg;
+	// Let the CPU go before the breakpoints are armed, here on the main
+	// thread: done later, this could undo a stop that came at once.
 	pthread_mutex_lock(&mcp_mu);
-	bool in_break = mcp.paused_break;
+	const bool in_break = mcp.paused_break;
+	const bool stopped_before = in_break || mcp.paused_user;
+	mcp.paused_user = false;
+	mcp.paused_break = false;
+	pthread_cond_broadcast(&mcp_cv);
 	pthread_mutex_unlock(&mcp_mu);
 	memcpy(d->bp, r->bp, sizeof(d->bp));
 	d->n_bp = r->n;
@@ -1980,7 +1985,7 @@ static void mc_dbg_setup(void *p)
 	mach_regs regs;
 	mach_get_regs(&regs);
 	d->skip_pc = regs.pc;
-	d->skip_armed = r->stopped_before && !in_break && !r->steps;
+	d->skip_armed = stopped_before && !in_break && !r->steps;
 	hatari_mcp_dbg_active = 1;
 	mach_debug_hook();
 	mach_pause(false);
@@ -2018,14 +2023,8 @@ static void report_stop(call *c)
 // resume the CPU and wait for a debugger stop
 static bool dbg_go(call *c, run_req *r, long timeout_ms)
 {
-	pthread_mutex_lock(&mcp_mu);
-	r->stopped_before = mcp.paused_break || mcp.paused_user;
-	pthread_mutex_unlock(&mcp_mu);
 	mcp_main_call(mc_dbg_setup, r);
 	pthread_mutex_lock(&mcp_mu);
-	mcp.paused_user = false;
-	mcp.paused_break = false;
-	pthread_cond_broadcast(&mcp_cv);
 	double deadline = wall_now() + timeout_ms / 1000.0;
 	while (!mcp.paused_break && !mcp.quitting && !call_cancelled(c) && wall_now() < deadline) {
 		pthread_mutex_unlock(&mcp_mu);
