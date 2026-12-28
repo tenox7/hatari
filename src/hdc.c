@@ -1295,6 +1295,8 @@ static void Acsi_DmaTransfer(void)
 
 static void Acsi_WriteCommandByte(int addr, uint8_t byte)
 {
+	bool bDataPhase = false;
+
 	/* Clear IRQ initially (will be set again if byte has been accepted) */
 	HDC_Set_Line_IRQ_MFP ( HDC_IRQ_OFF );
 
@@ -1324,6 +1326,7 @@ static void Acsi_WriteCommandByte(int addr, uint8_t byte)
 		bool bDidCmd = HDC_WriteCommandPacket(&AcsiBus, byte);
 		if (bDidCmd && AcsiBus.status == HD_STATUS_OK && AcsiBus.data_len)
 		{
+			bDataPhase = true;
 			Acsi_DmaTransfer();
 		}
 	}
@@ -1331,8 +1334,15 @@ static void Acsi_WriteCommandByte(int addr, uint8_t byte)
 	if (AcsiBus.devs[AcsiBus.target].enabled)
 	{
 		FDC_SetDMAStatus(AcsiBus.bDmaError);	/* Mark DMA error */
-		HDC_Set_Line_IRQ_MFP ( HDC_IRQ_ON );
 
+		/* The device asks for each next command byte with an IRQ. After
+		 * the last byte of a command with data, the data phase comes
+		 * first: the IRQ is raised once, when the transfer is done
+		 * (see Acsi_DmaTransfer()). An IRQ for the last byte too makes
+		 * two interrupts of one command: Minix-ST 1.5 stops with
+		 * "disk task got message from -1". */
+		if (!bDataPhase)
+			HDC_Set_Line_IRQ_MFP ( HDC_IRQ_ON );
 	}
 }
 
