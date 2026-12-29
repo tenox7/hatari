@@ -435,7 +435,7 @@ static bool slirp_open(hostnet_t *net, const char *opts,
 	cfg.if_mtu = 1500;
 	cfg.if_mru = 1500;
 
-	/* options: net= host= dns= guest= loopback= hostfwd= (the rest to the caller) */
+	/* options: net= host= dns= guest= loopback= mtu= hostfwd= (the rest to the caller) */
 	for (o = opts; o && *o; o = strchr(o, ',') ? strchr(o, ',') + 1 : NULL)
 	{
 		if (*o == ',')
@@ -476,6 +476,15 @@ static bool slirp_open(hostnet_t *net, const char *opts,
 				cfg.disable_host_loopback = false;
 			else
 				goto bad;
+		}
+		else if (strncmp(o, "mtu=", 4) == 0)
+		{
+			/* the largest packet for the guest */
+			int mtu = atoi(o + 4);
+
+			if (mtu < 68 || mtu > 1500)
+				goto bad;
+			cfg.if_mtu = cfg.if_mru = mtu;
 		}
 		else if (strncmp(o, "hostfwd=", 8) == 0)
 		{

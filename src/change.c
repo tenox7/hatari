@@ -45,6 +45,7 @@ const char Change_fileid[] = "Hatari change.c";
 #if ENABLE_NETUSBEE
 #include "netusbee.h"
 #include "riebl.h"
+#include "serialnet.h"
 #endif
 #if ENABLE_DSP_EMU
 # include "falcon/dsp.h"
@@ -540,6 +541,7 @@ void Change_CopyChangedParamsToConfiguration(CNF_PARAMS *current, CNF_PARAMS *ch
 	{
 		NetUSBee_Apply();
 		Riebl_Apply();
+		SerialNet_Apply();
 	}
 #endif
 

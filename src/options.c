@@ -163,6 +163,7 @@ typedef enum {
 	OPT_USB2,
 	OPT_RIEBL,
 	OPT_RIEBL_ADDR,
+	OPT_RS232_NET,
 #endif
 
 	OPT_DRIVEA,		/* floppy options */
@@ -431,7 +432,7 @@ static const opt_t HatariOptions[] = {
 	  "<file>", "Enable SCC channel B and use <file> as the output" },
 #if ENABLE_NETUSBEE
 
-	{ OPT_HEADER, NULL, NULL, NULL, "Network cards (cartridge port, VME bus)" },
+	{ OPT_HEADER, NULL, NULL, NULL, "Network (cartridge port, VME bus, serial port)" },
 	{ OPT_ETHERNEC, NULL, "--ethernec",
 	  "<bool>", "Put an EtherNEC (NE2000) network card on the cartridge port" },
 	{ OPT_NETUSBEE, NULL, "--netusbee",
@@ -440,6 +441,8 @@ static const opt_t HatariOptions[] = {
 	  "<bool>", "Put a Riebl (Am7990 LANCE) Ethernet card on the VME bus (TT, Mega STE)" },
 	{ OPT_RIEBL_ADDR, NULL, "--riebl-addr",
 	  "<addr>", "VME A24 address of the Riebl card's memory (default 0x010000; 0xC10000 for Atari System V)" },
+	{ OPT_RS232_NET, NULL, "--rs232-net",
+	  "<x>", "Put a network on the serial port (x = none/auto/slip/ppp, auto: what the guest starts)" },
 	{ OPT_NAT, NULL, "--nat",
 	  "<bool>", "Connect the cards to the host's network through a NAT (libslirp, default on)" },
 	{ OPT_NAT_FORWARDS, NULL, "--nat-forwards",
@@ -1779,6 +1782,17 @@ bool Opt_ParseParameters(int argc, const char * const argv[], int *exitval)
 					return Opt_ShowError(OPT_RIEBL_ADDR, arg,
 						"A24 address, a multiple of 0x10000 (0x10000-0xFE0000)");
 				ConfigureParams.Net.nRieblAddr = a;
+			}
+			break;
+		case OPT_RS232_NET:
+			{
+				static const char * const nets[] = { "none", "auto", "slip", "ppp" };
+				int n;
+				for (n = 0; n < ARRAY_SIZE(nets) && strcasecmp(arg, nets[n]); n++)
+					;
+				if (n == ARRAY_SIZE(nets))
+					return Opt_ShowError(OPT_RS232_NET, arg, "Not none, auto, slip or ppp");
+				ConfigureParams.RS232.nSerialNet = n;
 			}
 			break;
 		case OPT_NAT:

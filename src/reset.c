@@ -49,6 +49,7 @@ const char Reset_fileid[] = "Hatari reset.c";
 #include "debugdsp.h"
 #if ENABLE_NETUSBEE
 #include "netusbee.h"
+#include "serialnet.h"
 #endif
 
 /*-----------------------------------------------------------------------*/
@@ -121,6 +122,7 @@ static int Reset_ST(bool bCold)
 	HDC_Reset(bCold);
 #if ENABLE_NETUSBEE
 	NetUSBee_Reset(bCold);        /* Network card (the cartridge port has no reset line) */
+	SerialNet_Reset();            /* Network on the serial port */
 #endif
 	if (Config_IsMachineFalcon() && !bUseVDIRes)
 		VIDEL_reset();

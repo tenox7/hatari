@@ -22,6 +22,7 @@ const char RS232_fileid[] = "Hatari rs232.c";
 #include "m68000.h"
 #include "mfp.h"
 #include "rs232.h"
+#include "serialnet.h"
 #if ENABLE_MCP
 #include "hatari_mcp.h"
 #endif
@@ -62,6 +63,7 @@ struct RS232_s {
 	bool	ByteReceived;
 	uint8_t RxByte;
 	int	TxBusyTicks;		/* Timer D ticks until the byte leaves UDR */
+	int	RxWaitTicks;		/* Timer D ticks until the network's next byte */
 };
 
 /* A written byte leaves UDR one bit time later, not during the write.
@@ -71,6 +73,9 @@ struct RS232_s {
  * "transmit buffer empty" interrupt: on a real MFP that works, because
  * the interrupt comes later. */
 #define RS232_TX_BUSY_TICKS	32
+
+/* The network's bytes come at the speed the guest set: 10 bits each */
+#define RS232_NET_RX_TICKS	(10 * 32)
 
 
 static struct RS232_s RS232_MFP;
@@ -298,6 +303,22 @@ void RS232_Update(void)
 		RS232_MFP.RxByte = hatari_mcp_serial_rx();
 		RS232_MFP.ByteReceived = true;
 		MFP_InputOnChannel(pMFP_Main, MFP_INT_RCV_BUF_FULL, 0);
+	}
+#endif
+#if ENABLE_NETUSBEE
+	if (RS232_MFP.RxWaitTicks > 0)
+		RS232_MFP.RxWaitTicks--;
+	else if (!RS232_MFP.ByteReceived && SerialNet_IsOn())
+	{
+		int b = SerialNet_GetByte();
+
+		if (b >= 0)
+		{
+			RS232_MFP.RxByte = b;
+			RS232_MFP.ByteReceived = true;
+			RS232_MFP.RxWaitTicks = RS232_NET_RX_TICKS;
+			MFP_InputOnChannel(pMFP_Main, MFP_INT_RCV_BUF_FULL, 0);
+		}
 	}
 #endif
 	if (!RS232_MFP.ByteReceived && RS232_MFP.ReadFile && File_InputAvailable(RS232_MFP.ReadFile))
@@ -593,6 +614,16 @@ static bool RS232_TransferBytesTo(uint8_t *pBytes, int nBytes)
 		int i;
 		for (i = 0; i < nBytes; i++)
 			hatari_mcp_serial_tx(HATARI_MCP_SERIAL_MFP, pBytes[i]);
+		sent = true;
+	}
+#endif
+
+#if ENABLE_NETUSBEE
+	if (SerialNet_IsOn())
+	{
+		int i;
+		for (i = 0; i < nBytes; i++)
+			SerialNet_PutByte(pBytes[i]);
 		sent = true;
 	}
 #endif

@@ -68,6 +68,7 @@ const char Main_fileid[] = "Hatari main.c";
 #if ENABLE_NETUSBEE
 #include "netusbee.h"
 #include "riebl.h"
+#include "serialnet.h"
 #endif
 
 #include "falcon/dsp.h"
@@ -365,6 +366,7 @@ void Main_UnInit(void)
 #if ENABLE_NETUSBEE
 	NetUSBee_UnInit();
 	Riebl_UnInit();
+	SerialNet_UnInit();
 #endif
 	Control_RemoveFifo();
 

@@ -26,6 +26,7 @@ typedef struct hostnet hostnet_t;
  *                            dns=<addr> guest=<addr>
  *                            loopback=on|off (default on: the host address
  *                            also reaches the host's 127.0.0.1)
+ *                            mtu=<n> (the largest packet for the guest)
  *                            hostfwd=tcp|udp:[<hostaddr>:]<hostport>-[<guestaddr>]:<guestport>
  *   pcap:<if>                bridge onto a host interface (libpcap, Npcap)
  *   pcap:list                print the interfaces pcap can open

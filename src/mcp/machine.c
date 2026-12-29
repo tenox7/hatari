@@ -32,6 +32,7 @@
 #if ENABLE_NETUSBEE
 #include "riebl.h"
 #include "netusbee.h"
+#include "serialnet.h"
 #endif
 
 #include <string.h>
@@ -574,6 +575,15 @@ void mach_serial_info(sbuf *out)
 		sb_printf(out, "Modem 1 is also connected to %s%s%s: the tools see what the guest sends"
 			" there, and their input comes first\n", s->szInFileName,
 			s->szInFileName[0] && s->szOutFileName[0] ? " / " : "", s->szOutFileName);
+#if ENABLE_NETUSBEE
+	{
+		char info[256];
+		SerialNet_Info(info, sizeof(info));
+		if (info[0])
+			sb_printf(out, "Modem 1 has a %s. The tools see what the guest sends there; don't"
+				" write to it\n", info);
+	}
+#endif
 	if (scc && s->EnableScc[CNF_SCC_CHANNELS_B])
 		sb_printf(out, "Modem 2 is also connected to %s%s%s\n",
 			s->SccInFileName[CNF_SCC_CHANNELS_B],

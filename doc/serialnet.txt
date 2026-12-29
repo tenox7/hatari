@@ -1,0 +1,52 @@
+
+  A network on the serial port (SLIP and PPP)
+  ===========================================
+
+For an Atari system with TCP/IP but no network card: the guest runs SLIP
+or PPP on Modem 1 (the MFP serial port), and Hatari connects it to the
+host's network. No program and no setup is needed on the host.
+
+	hatari --rs232-net slip ...
+
+--rs232-net <none|auto|slip|ppp>
+	slip	SLIP and CSLIP. The network is up at once.
+	ppp	PPP, without a password.
+	auto	The guest's first packet says if it is SLIP or PPP. Until
+		then, connections to the guest are dropped.
+
+It works at the speed that the guest sets, with 8 bits and no parity.
+The config file has it as nSerialNet in [RS232].
+
+
+Addresses in the guest
+----------------------
+
+	guest	10.0.2.15	PPP gives it; with SLIP any address works
+	gateway	10.0.2.2	the host, the other end of the line
+	DNS	10.0.2.3	PPP gives it too
+	MTU	1006 for SLIP, 1500 for PPP
+
+It is the same NAT (libslirp) as that of the network cards, with the same
+options: --nat, --nat-forwards and --nat-loopback (see netusbee.txt). For
+example, telnet to port 2323 of the host reaches the guest with
+
+	--rs232-net slip --nat-forwards tcp:127.0.0.1:2323:23
+
+With a network card in the same machine, the card gets the forwards.
+
+
+Example: Minix 2.0 on a Mega STE
+--------------------------------
+
+	netdefault psip2
+	ifconfig -h 10.0.2.15 -n 255.255.255.0
+	add_route -g 10.0.2.2
+	(stty 19200 && exec slip /dev/psip2) </dev/tty00 >/dev/tty00 &
+
+
+Sources
+-------
+
+src/serialnet.c	the line: its speed, and the NAT through hostnet.c
+src/serial-ip.c	SLIP, CSLIP and PPP. LEMU (github.com/tenox7/lemu) has
+		the same file as chardev/serial-ip.c: keep both the same.

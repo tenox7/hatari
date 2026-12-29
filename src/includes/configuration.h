@@ -92,9 +92,15 @@ typedef struct
 #define CNF_SCC_CHANNELS_A_SERIAL	0
 #define CNF_SCC_CHANNELS_A_LAN		1
 #define CNF_SCC_CHANNELS_B		2
+/* The network on the MFP's serial port */
+#define CNF_SERIAL_NET_NONE		0
+#define CNF_SERIAL_NET_AUTO		1	/* what the guest starts with */
+#define CNF_SERIAL_NET_SLIP		2
+#define CNF_SERIAL_NET_PPP		3
 typedef struct
 {
   bool bEnableRS232;
+  int nSerialNet;			/* CNF_SERIAL_NET_* */
   char szOutFileName[FILENAME_MAX];
   char szInFileName[FILENAME_MAX];
   bool EnableScc[CNF_SCC_CHANNELS_MAX];

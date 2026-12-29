@@ -50,6 +50,9 @@ Emulation improvements:
   - "--vme trace" backs the VME windows with RAM and logs the accesses
     with the new "vme" trace flag, to see what a card's driver does
   - "--vme et4000" emulates a Nova/ET4000 graphics card
+- RS232:
+  - "--rs232-net slip|ppp|auto" gives a guest with SLIP or PPP a network
+    on the MFP serial port (see serialnet.txt)
 
 Emulator improvements:
 - CLI options:

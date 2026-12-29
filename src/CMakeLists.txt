@@ -30,6 +30,7 @@ set(SOURCES
 	gemdos.c
 	hdc.c daynaport.c scsitape.c hostnet.c
 	ne2000.c netusbee.c am7990.c riebl.c
+	serial-ip.c serialnet.c
 	ide.c
 	ikbd.c
 	inffile.c

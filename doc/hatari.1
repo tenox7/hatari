@@ -348,6 +348,10 @@ Enable MFP serial port support and use <file> as the input device
 .B \-\-rs232\-out <filename>
 Enable MFP serial port support and use <file> as the output device
 .TP
+.B \-\-rs232\-net <none|auto|slip|ppp>
+Put a network on the MFP serial port, for a guest with SLIP or PPP.
+It uses the NAT below. See serialnet.txt
+.TP
 .B \-\-scc\-a\-in <filename>
 Enable SCC channel A serial port support and use <file> for the input
 (only for Mega-STE, TT and Falcon)
@@ -393,7 +397,7 @@ The VME A24 address of the Riebl card's memory (default 0x010000, for NetBSD;
 0xC10000 for the stock Atari System V driver)
 .TP
 .B \-\-nat <bool>
-Connect the cards to the host's network through a NAT (libslirp,
+Connect the cards and \-\-rs232\-net to the host's network through a NAT (libslirp,
 default on). The guest is 10.0.2.15, the gateway 10.0.2.2, DNS 10.0.2.3
 .TP
 .B \-\-nat\-forwards <list>

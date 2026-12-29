@@ -461,6 +461,7 @@ const char Video_fileid[] = "Hatari video.c";
 #endif
 #if ENABLE_NETUSBEE
 #include "netusbee.h"
+#include "serialnet.h"
 #include "riebl.h"
 #endif
 #include "ymFormat.h"
@@ -5104,6 +5105,7 @@ void Video_InterruptHandler_VBL ( void )
 	/* The network cards: frames from the network, the USB clock */
 	NetUSBee_Vbl();
 	Riebl_Vbl();
+	SerialNet_Vbl();
 #endif
 
 	/* Update the IKBD's internal clock */
