@@ -14,6 +14,7 @@ volatile int hatari_mcp_dbg_active;
 bool hatari_mcp_init(void) { return false; }
 void hatari_mcp_done(void) { }
 bool hatari_mcp_on(void) { return false; }
+bool hatari_mcp_in_call(void) { return false; }
 void hatari_mcp_vbl(void) { }
 void hatari_mcp_poll(void) { }
 void hatari_mcp_serial_tx(int port, uint8_t b) { (void)port; (void)b; }

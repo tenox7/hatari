@@ -126,6 +126,13 @@ void mcp_main_call(void (*fn)(void *), void *arg)
 	pthread_mutex_unlock(&mcp_mu);
 }
 
+static bool in_call;		// a tool's function runs on the main thread
+
+bool hatari_mcp_in_call(void)
+{
+	return in_call;
+}
+
 static void run_main_calls(void)
 {
 	pthread_mutex_lock(&mcp_mu);
@@ -135,7 +142,9 @@ static void run_main_calls(void)
 		if (!mc_head)
 			mc_tail = NULL;
 		pthread_mutex_unlock(&mcp_mu);
+		in_call = true;
 		m->fn(m->arg);
+		in_call = false;
 		pthread_mutex_lock(&mcp_mu);
 		m->done = true;
 	}

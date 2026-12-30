@@ -1593,15 +1593,18 @@ static bool tool_serial_run(call *c, const json *a)
 typedef struct {
 	int action, drive;
 	const char *file;
-	bool ok;
+	bool ok, same;
 	char floppy[2][600];
 } media_req;
 
 static void mc_media(void *p)
 {
 	media_req *r = p;
-	if (r->action == 1)
-		r->ok = mach_floppy_insert(r->drive, r->file);
+	if (r->action == 1) {
+		const char *other = mach_floppy_path(!r->drive);
+		r->same = other && strcmp(other, r->file) == 0;
+		r->ok = !r->same && mach_floppy_insert(r->drive, r->file);
+	}
 	else if (r->action == 2) {
 		mach_floppy_eject(r->drive);
 		r->ok = true;
@@ -1639,6 +1642,11 @@ static bool tool_media(call *c, const json *a)
 	r.drive = drive;
 	r.file = path;
 	mcp_main_call(mc_media, &r);
+	if (r.same) {
+		call_error(c, "%s is in drive %s already; one image cannot be in both drives: eject it there first",
+			path, drives[!drive]);
+		return false;
+	}
 	if (act == 1 && !r.ok) {
 		call_error(c, "could not open %s as a floppy image (.st, .msa, .dim, .stx, .ipf, or in a .zip)", path);
 		return false;

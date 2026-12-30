@@ -26,6 +26,9 @@ void hatari_mcp_done(void);
 /* Whether the server runs. */
 bool hatari_mcp_on(void);
 
+/* Whether a tool's call runs now, on the main thread: a dialog would block it. */
+bool hatari_mcp_in_call(void);
+
 /* The VBL, on the emulator's main thread: the picture, input, calls from
  * the tools, reset and quit. */
 void hatari_mcp_vbl(void);

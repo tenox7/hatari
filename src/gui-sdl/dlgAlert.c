@@ -23,6 +23,7 @@ const char DlgAlert_fileid[] = "Hatari dlgAlert.c";
 #include "main.h"
 #include "dialog.h"
 #include "gui_event.h"
+#include "hatari_mcp.h"
 #include "screen.h"
 #include "screen_sdl.h"
 #include "sdlgui.h"
@@ -134,6 +135,13 @@ static bool DlgAlert_ShowDlg(const char *text)
 	bool bOldMouseVisibility;
 	int nOldMouseX, nOldMouseY;
 	bool bWasEmuActive;
+
+	/* An MCP tool waits: nobody would answer the dialog. The log has the text. */
+	if (hatari_mcp_in_call())
+	{
+		free(orig_t);
+		return false;
+	}
 
 	strcpy(t, text);
 	lines = DlgAlert_FormatTextToBox(t, maxlen, &len);
