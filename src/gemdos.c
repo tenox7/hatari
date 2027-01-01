@@ -1964,9 +1964,9 @@ static bool GemDOS_ChDir(uint32_t Params)
 	/* Remove trailing slashes (stat on Windows does not like that) */
 	FileName_RemoveSlashes(psTempDirPath);
 
-	if (access(psTempDirPath, F_OK) != 0)
+	if (!File_DirExists(psTempDirPath))
 	{
-		/* error */
+		/* not there, or the name of a file */
 		free(psTempDirPath);
 		Regs[REG_D0] = GEMDOS_EPTHNF;
 		return true;
